@@ -30,7 +30,19 @@ julia -t 4 --project=. examples/validation_sweeps.jl   # full validation set (11
 python3 scripts/validation_analysis.py                # tables and plots vs NuFI → runs/validation/
 ```
 
-Results are written to `runs/<case>/` as `.npy` files: `t`, `amp` (|E_k|), `E_energy`, `momentum`, `energy`, `nan_time`.
+Results are written to `runs/<case>/` as `.npy` files: time traces `t`, `amp` (|E_k|), `E_energy`, `momentum`, `energy`, `nan_time`; snapshots `snap_t`, `snap_prim` (ρ, u, T, q per species), `snap_E`, `x`.
+
+## Plotting
+
+| command | output |
+|---|---|
+| `julia --project=. examples/landau_damping.jl electron 0.5` | electron Landau damping run (k = 0.5); `ion 0.5` for ion-acoustic (τ = 0.5) |
+| `python3 scripts/plot_trace.py runs/twostream7_weno_128 [more runs]` | `trace.png`: \|E_k\|(t) with fitted γ, NuFI and the exact kinetic rate; field energy; total-energy drift |
+| `python3 scripts/plot_snapshots.py runs/twostream7_weno_128 --times 0 25 32 40` | `snapshots.png`: ρ, u, T, E(x) per species at those times (`--fields rho,u,T,q,E`) |
+| `python3 scripts/plot_snapshots.py runs/twostream7_weno_128 --movie movie.mp4` | movie of the profiles with \|E_k\|(t) (`.gif` if ffmpeg is missing) |
+| `python3 scripts/validation_analysis.py` | validation tables and damping-rate sweep plot |
+
+Pass several run folders to `plot_trace.py` to overlay them, e.g. `runs/twostream7_weno_128 runs/twostream7_legacy`.
 
 ```python
 import numpy as np
@@ -89,7 +101,7 @@ Units: $m = |q| = \omega_p = 1$. Write one script per case and run it with `juli
 ```
 src/        solver (closure.jl, weno.jl, conservative.jl, legacy.jl, system.jl, linear.jl, …)
 examples/   runnable cases
-scripts/    validation analysis and fitters (Python)
+scripts/    plotting, validation analysis and fitters (Python)
 test/       regression and verification tests
 ref/        regression data from the original Python solver
 data/nufi/  NuFI (kinetic Vlasov) reference runs used for validation

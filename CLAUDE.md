@@ -35,7 +35,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/make_reference.py <checkout of main/te
 | `eigenmode.jl` | eigenmode initial states and `eigenmode_frequency` |
 | `npy.jl` | `.npy` read/write |
 
-`scripts/fitting.py` holds the γ fitters and exact kinetic roots used by `validation_analysis.py`; `data/nufi/` holds the NuFI reference runs (`statistics.csv`, column 7 = |E_k|).
+`scripts/fitting.py` holds the γ fitters and exact kinetic roots; `scripts/rundata.py` loads run folders and picks the NuFI and exact references for a case; `plot_trace.py` and `plot_snapshots.py` plot them. `data/nufi/` holds the NuFI reference runs (`statistics.csv`, column 7 = |E_k|).
+
+`examples/common.jl` provides `simulate(sys, t_end, out; stepper, snap_dt, info)`, which every example uses to write traces, snapshots and `info.txt` (case, param, N, scheme). The plot scripts read `info.txt` to find their references, so new examples should go through `simulate`. Energy and momentum are recorded only for `field = :electron`: with Boltzmann electrons the conserved energy includes an electron term that isn't tracked.
 
 ## State conventions
 

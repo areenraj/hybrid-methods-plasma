@@ -26,6 +26,13 @@ def exact_ion(tau, k=ION_K):
     return complex(newton(lambda w: tau + _R(w / (k * np.sqrt(2.0 * tau))), w0, tol=1e-14, maxiter=200))
 
 
+def exact_twostream(k=0.5, v0=1.0, T=0.16, n=0.5):
+    """Most unstable root of 1 + Σ_b n_b/(k² T_b) R(ζ_b) = 0 for two drifting Maxwellians at ±v0."""
+    vth = np.sqrt(2.0 * T)
+    return complex(newton(lambda w: 1.0 + sum(n / (k * k * T) * _R((w - k * u) / (k * vth)) for u in (v0, -v0)),
+                          0.3j, tol=1e-13, maxiter=200))
+
+
 def load_nufi(path):
     """NuFI statistics.csv; column 7 (0-based) is the physical |E_k|."""
     rows = []
