@@ -1,5 +1,7 @@
 # LandauFluid.jl
 
+*This is the Julia port - ported by Claude - of my original code that I wrote in python for a class project in a plasma course during my masters. Some bells and whistles like higher order schemes have been added - along with making the code order of magnitudes faster.*
+
 A fast, robust solver for 1D electrostatic Landau-fluid models: the 3- to 7-moment fluid hierarchies closed with Padé approximants of the kinetic response (Hammett & Perkins 1990, Hunana et al. 2019). Kinetic Landau damping is included through a Hilbert-transform closure. Any number of species or beams interact through one self-consistent electric field.
 
 **Features**
