@@ -18,6 +18,9 @@ function System(grid, species, U; field=:electron, background=1.0)
                   (z(), z(), z(), z()), z())
 end
 
+Base.show(io::IO, sys::System) =
+    print(io, "System(", length(sys.species), " × ", eltype(sys.species), ", nx = ", sys.grid.nx, ", field = :", sys.field, ")")
+
 function efield!(sys::System, Us)
     fill!(sys.n, 0.0)
     for U in Us

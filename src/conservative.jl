@@ -18,7 +18,7 @@ struct ConsSpecies{N}
 end
 
 function ConsSpecies(N::Int, nx::Int; V, vt, charge=-1.0, CFL=0.1, rf=1e-10, pf=1e-10)
-    N in (5, 6, 7) || throw(ArgumentError("N must be 5, 6 or 7"))
+    N in 3:7 || throw(ArgumentError("N must be 3, 4, 5, 6 or 7"))
     return ConsSpecies{N}(V, vt, charge, CFL, rf, pf, hi_speed_coef(N), pade_terms(N, vt),
                           zeros(nx, N), zeros(nx, N), zeros(nx, 6), zeros(nx))
 end

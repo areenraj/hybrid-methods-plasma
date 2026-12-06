@@ -7,6 +7,8 @@ const BINOM = [Float64(binomial(n, j)) for n in 0:8, j in 0:8]
 
 @inline function grad_part(::Val{N}, rho, p, w) where {N}
     T = p / rho
+    N == 3 && return zero(T)
+    N == 4 && return 3.0 * p * T
     N == 5 && return 10.0 * T * w[4]
     N == 6 && return 15.0 * T * w[5] - 30.0 * p^3 / rho^2
     return 21.0 * T * w[6] - 105.0 * T^2 * w[4]
@@ -18,6 +20,9 @@ const FIELD_T, FIELD_U, FIELD_Q, FIELD_RT, FIELD_X5, FIELD_X6T = 1, 2, 3, 4, 5, 
 """W̃_N (fv_core._hi_closure) as terms (coefficient, × n0, field column, Hilbert)."""
 function pade_terms(N::Int, vt::Real)
     vth, T0 = sqrt(2.0) * vt, vt^2
+    N == 3 && return [(-R32_T * vth, true, FIELD_T, true)]
+    N == 4 && return [(-R43_D1 * vth, false, FIELD_Q, true),
+                      (R43_beta1 * vth^2, true, FIELD_T, false)]
     N == 5 && return [(-R53_Ar * vth, false, FIELD_RT, true),
                       (-(R53_Aq * vth^2 + 10.0 * T0), false, FIELD_Q, false),
                       (-R53_AT * vth^3, true, FIELD_T, true),
@@ -33,7 +38,7 @@ function pade_terms(N::Int, vt::Real)
                       (-(R75_bq * vth^4 - 150.0 * T0^2), false, FIELD_Q, false),
                       (R75_bT * vth^5, true, FIELD_T, true),
                       (-R75_bu * vth^4 * T0, true, FIELD_U, false)]
-    throw(ArgumentError("N must be 5, 6 or 7"))
+    throw(ArgumentError("N must be 3, 4, 5, 6 or 7"))
 end
 
 """Padé field at one point. W: central moments (W[l+1] = W_l), u: lab velocity."""

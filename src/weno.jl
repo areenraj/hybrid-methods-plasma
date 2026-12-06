@@ -24,7 +24,7 @@ struct WenoSpecies{N}
 end
 
 function WenoSpecies(N::Int, nx::Int; V, vt, charge=-1.0, CFL=3.0, rf=1e-10)
-    N in (5, 6, 7) || throw(ArgumentError("N must be 5, 6 or 7"))
+    N in 3:7 || throw(ArgumentError("N must be 3, 4, 5, 6 or 7"))
     return WenoSpecies{N}(V, vt, charge, CFL, rf, pade_terms(N, vt), zeros(nx, N), zeros(nx, N), zeros(nx, N),
                           zeros(nx), zeros(nx, 6), zeros(nx), fill(false, nx), Ref(false), zeros(Int, 4))
 end
@@ -170,7 +170,7 @@ end
     return hankel_pd(SVector{N,Float64}(ntuple(l -> W[l] / rho * isT^(l - 1), Val(N))))
 end
 
-"""Cholesky pivots of H_ij = s_{i+j} (3×3 for N = 5, 6; 4×4 for N = 7) all > 1e-12."""
+"""Cholesky pivots of H_ij = s_{i+j} (2×2 for N = 3, 4; 3×3 for N = 5, 6; 4×4 for N = 7) all > 1e-12."""
 @inline function hankel_pd(s::SVector{N,Float64}) where {N}
     tol = 1e-12
     d1 = s[1]
@@ -179,6 +179,7 @@ end
     l21, l31 = s[2] / l11, s[3] / l11
     d2 = s[3] - l21^2
     (isfinite(d2) && d2 > tol) || return false
+    N < 5 && return true
     l22 = sqrt(d2)
     l32 = (s[4] - l31 * l21) / l22
     d3 = s[5] - l31^2 - l32^2

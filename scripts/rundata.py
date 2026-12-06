@@ -1,4 +1,4 @@
-"""Reading run folders written by examples/common.jl, and the matching references."""
+"""Reading run folders written by simulate (src/run.jl), and the matching references."""
 import os
 import numpy as np
 

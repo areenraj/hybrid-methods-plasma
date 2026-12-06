@@ -1,4 +1,9 @@
-# Padé closure constants, Hunana et al. 2019 eqs. 464 (R53), 475 (R64), 478 (R75)
+# Padé closure constants, Hunana et al. 2019 eqs. 276 (R32), 292 and 324 (R43), 464 (R53), 475 (R64), 478 (R75)
+
+const R32_T = 2.0 / sqrt(pi)
+
+const R43_D1 = 2.0 * sqrt(pi) / (3.0 * pi - 8.0)
+const R43_beta1 = (32.0 - 9.0 * pi) / (6.0 * pi - 16.0)
 
 const R53_den = 9.0 * pi^2 - 69.0 * pi + 128.0
 const R53_Ar = (104.0 - 33.0 * pi) * sqrt(pi) / (2.0 * R53_den)
@@ -34,14 +39,17 @@ function hi_speed_coef(N::Int)
     end
     c = zeros(N)
     vth2 = 2.0
-    if N == 5
+    if N == 4
+        c[1] = -3.0 - R43_beta1 * vth2
+        c[3] = 6.0 + R43_beta1 * vth2
+    elseif N == 5
         c[4] = -R53_Aq * vth2
         c[2] = -R53_Au * vth2
     elseif N == 6
         c[1] = -30.0 + 3.0 * R64_er * vth2 + R64_eT * vth2^2
         c[3] = 45.0 - 6.0 * R64_er * vth2 - R64_eT * vth2^2
         c[5] = R64_er * vth2
-    else
+    elseif N == 7
         c[6] = -R75_b5 * vth2
         c[4] = -(R75_bq * vth2^2 - 45.0)
         c[2] = -R75_bu * vth2^2

@@ -18,6 +18,7 @@ sys.path.insert(0, REPO)
 import fv_core as F  # noqa: E402
 
 N_STEPS = 300
+MODELS = {3: "hammett_perkins", 4: "4moment_hammett_perkins"}
 
 
 def maxwellian(rho, m, p, N):
@@ -64,7 +65,7 @@ def run(grid, solvers, Us, field, n_steps):
 
 
 def case_twostream(N):
-    model = f"{N}moment_hammett_perkins"
+    model = MODELS.get(N, f"{N}moment_hammett_perkins")
     nx, k, alpha, T0 = 128, 0.5, 1e-3, 0.16
     L = 2 * np.pi / k
     g = F.Grid(nx, L)
@@ -76,12 +77,13 @@ def case_twostream(N):
     rng = np.random.default_rng(N)
     Up = [perturb(U, g.x, L, rng) for U in Us]
     Ep = g.poisson_e(Up[0][0] + Up[1][0])
+    coef = np.sqrt(s[0].gamma) if N == 3 else s[0]._4m_lam0_coef if N == 4 else s[0]._hi_coef
     out = dict(params=[nx, L, 0.4, -1.0, 0.1, N],
                U1_0=Us[0], U2_0=Us[1], E_0=E0, rhs1_0=s[0].rhs(Us[0], E0), rhs2_0=s[1].rhs(Us[1], E0),
                dt_0=[min(s[0].compute_dt(Us[0]), s[1].compute_dt(Us[1]))],
                U1_p=Up[0], U2_p=Up[1], E_p=Ep, rhs1_p=s[0].rhs(Up[0], Ep), rhs2_p=s[1].rhs(Up[1], Ep),
-               dt_p=[min(s[0].compute_dt(Up[0]), s[1].compute_dt(Up[1]))], coef=[s[0]._hi_coef])
-    if N == 7:
+               dt_p=[min(s[0].compute_dt(Up[0]), s[1].compute_dt(Up[1]))], coef=[coef])
+    if N in (3, 4, 7):
         Un, ts, amp = run(g, s, Us, "electron", N_STEPS)
         out.update(U1_n=Un[0], U2_n=Un[1], t=ts, amp=amp)
     save(f"twostream{N}", **out)
@@ -109,7 +111,7 @@ def case_landau(ion):
 
 
 if __name__ == "__main__":
-    for N in (5, 6, 7):
+    for N in (3, 4, 5, 6, 7):
         case_twostream(N)
     case_landau(False)
     case_landau(True)

@@ -46,13 +46,13 @@ function check_state(case, g, sps, Us, suffix; field)
     end
 end
 
-@testset "two-stream N = $N" for N in (5, 6, 7)
+@testset "two-stream N = $N" for N in 3:7
     case = "twostream$N"
     g, sps, _ = setup(case; nspecies=2)
     @test isapprox(sps[1].cN, ref(case, "coef")[1]; rtol=1e-12)
     check_state(case, g, sps, [ref(case, "U1_0"), ref(case, "U2_0")], "0"; field=:electron)
     check_state(case, g, sps, [ref(case, "U1_p"), ref(case, "U2_p")], "p"; field=:electron)
-    if N == 7
+    if isfile(joinpath(REF, case, "t.npy"))
         sys = System(g, sps, [ref(case, "U1_0"), ref(case, "U2_0")]; field=:electron)
         t, amp, _, _ = run!(sys; n_steps=300)
         @test relerr(t, ref(case, "t")) < 1e-12
@@ -84,6 +84,10 @@ end
         ω, _ = dispersion([LinSpecies(N, 1.0, 1.0, 0.0, 1.0, -1.0)], 0.5)
         @test abs(imag(ω[argmin(abs.(ω .- (1.41 - 0.15im)))]) - γ) < 1e-5
     end
+    for (N, err) in ((3, 0.39), (4, 0.27))                                       # docs/moment_closures.md §8.4
+        ω, _ = dispersion([LinSpecies(N, 1.0, 1.0, 0.0, 1.0, -1.0)], 0.5)
+        @test abs(imag(ω[argmin(abs.(ω .- (1.41 - 0.15im)))]) / -0.153359 - (1 - err)) < 0.01
+    end
 end
 
 @testset "raw ↔ central" begin
@@ -93,7 +97,7 @@ end
     @test maximum(abs, back .- a) < 1e-14
 end
 
-@testset "Padé correction, conservative = legacy (N = $N)" for N in (5, 6, 7)
+@testset "Padé correction, conservative = legacy (N = $N)" for N in 3:7
     U = ref("twostream$N", "U1_p")
     nx = size(U, 1)
     g = Grid(nx, 4pi)
@@ -116,7 +120,9 @@ end
 
 @testset "eigenmode convergence ($name)" for (name, lin, target) in (
         ("Langmuir 7M", [LinSpecies(7, 1.0, 1.0, 0.0, 1.0, -1.0)], 1.416 - 0.152im),
-        ("two-stream 7M", [LinSpecies(7, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2385im))
+        ("two-stream 7M", [LinSpecies(7, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2385im),
+        ("two-stream 4M", [LinSpecies(4, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.244im),
+        ("two-stream 3M", [LinSpecies(3, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2606im))
     errs = map((64, 128)) do nx
         ωe, ωn = eigenmode_frequency(:conservative, lin, 0.5, nx, 10.0; target=target)
         abs(ωn - ωe) / abs(ωe)
@@ -142,7 +148,7 @@ end
 # ---------------------------------------------------------------- WENO5-Z, SSPRK(10,4), MOOD
 
 @testset "local speeds = legacy Maxwellian bound" begin
-    for (N, c) in ((5, 4.918), (6, 6.548), (7, 8.334))
+    for (N, c) in ((3, 1.732), (4, 2.812), (5, 4.918), (6, 6.548), (7, 8.334))
         sp = WenoSpecies(N, 8; V=0.0, vt=1.0)
         v, ok = local_speed(sp, SVector{N}(maxwellian_raw(N, [1.0], [0.0], [1.0], 0.0)[1, :]), 1.0)
         @test ok
@@ -160,11 +166,16 @@ end
     @test shrink_row!(A, 2, Val(7))
     @test realizable(row(Val(7), A, 2))
     @test isapprox(A[2, 1:3], a_before; rtol=1e-14)     # ρ, ρu, energy unchanged
+    B = maxwellian_raw(4, [1.0, 1.0], [0.3, 0.3], [1.0, -0.1], 0.0)
+    @test realizable(row(Val(4), B, 1))
+    @test !realizable(row(Val(4), B, 2))
 end
 
 @testset "WENO eigenmode, 5th order ($name)" for (name, lin, target) in (
         ("Langmuir 7M", [LinSpecies(7, 1.0, 1.0, 0.0, 1.0, -1.0)], 1.416 - 0.152im),
-        ("two-stream 7M", [LinSpecies(7, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2385im))
+        ("two-stream 7M", [LinSpecies(7, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2385im),
+        ("two-stream 4M", [LinSpecies(4, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.244im),
+        ("two-stream 3M", [LinSpecies(3, 0.5, 0.16, s, 0.4, -1.0) for s in (1.0, -1.0)], 0.2606im))
     errs = map((32, 64)) do nx
         ωe, ωn = eigenmode_frequency(:weno, lin, 0.5, nx, 10.0; target=target)
         abs(ωn - ωe) / abs(ωe)
@@ -193,6 +204,23 @@ end
     @test isnan(nan_t)
     @test sum(sp.stats[4] for sp in sys.species) == 0
     @test abs(invariants(sys)[1] - P0) < 1e-12
+end
+
+@testset "two-stream $(N)M, $scheme: survives to t = 40" for N in (3, 4), scheme in (:weno, :conservative, :legacy)
+    sys = case_system(:twostream; N, scheme)
+    _, _, _, nan_t = run!(sys; t_end=40.0, stepper=scheme === :weno ? step_ssprk104! : step_rk4!)
+    @test isnan(nan_t)
+    scheme === :weno && @test sum(sp.stats[4] for sp in sys.species) == 0
+end
+
+@testset "run_case writes a run folder" begin
+    out = mktempdir()
+    r = redirect_stdout(devnull) do
+        run_case(:electron; N=3, scheme=:legacy, t_end=0.5, out=out)
+    end
+    @test r.t[end] == 0.5 && isnan(r.nan_time)
+    @test all(isfile(joinpath(out, f * ".npy")) for f in ("t", "amp", "snap_prim", "x"))
+    @test occursin("N = 3", read(joinpath(out, "info.txt"), String))
 end
 
 # ---------------------------------------------------------------- one sweep point per case vs the exact kinetic root
